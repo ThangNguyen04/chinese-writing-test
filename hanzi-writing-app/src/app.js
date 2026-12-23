@@ -32,31 +32,6 @@ const saveWords = () => {
 const charsOf = (index) => Array.from(words[index]?.chars ?? '');
 const currentChar = () => charsOf(currentWordIndex)[currentCharIndex];
 
-// ---------- Mở Hanzii ----------
-// URL scheme của app Hanzii trên iOS. Chưa được Hanzii công bố: nếu iPad không mở app thì đổi giá trị này.
-const HANZII_APP_SCHEME = 'hanzii://';
-const hanziiWebUrl = (word) =>
-  word ? `https://hanzii.net/search/word/${encodeURIComponent(word)}?hl=vi` : 'https://hanzii.net/?hl=vi';
-const isIOS = () =>
-  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS báo là Mac
-
-// Mở hanzii.net ở tab mới. Trên iPad/iPhone thử mở app trước; sau 1 giây trang vẫn hiện (app không mở được) thì mới mở tab.
-// Không tăng quá 1 giây: Safari chặn tab mở ra trễ hơn thế sau khi bấm nút.
-function openHanzii() {
-  const webUrl = hanziiWebUrl(words[currentWordIndex]?.chars);
-  const openTab = () => window.open(webUrl, '_blank', 'noopener');
-  if (!isIOS()) {
-    openTab();
-    return;
-  }
-  const fallback = setTimeout(() => {
-    if (!document.hidden) openTab();
-  }, 1000);
-  document.addEventListener('visibilitychange', () => document.hidden && clearTimeout(fallback), { once: true });
-  window.location.href = HANZII_APP_SCHEME;
-}
-
 // ---------- Sổ từ vựng ----------
 function renderWordList() {
   $('word-list').innerHTML = words
@@ -127,6 +102,27 @@ function addWordToTop(word) {
   selectWord(0);
 }
 
+// Thêm cả nhóm từ vào đầu sổ, bỏ qua từ đã có. Trả về số từ đã thêm.
+function addWordPack(pack) {
+  const known = new Set(words.map((w) => w.chars));
+  const added = pack.filter((w) => !known.has(w.chars));
+  if (!added.length) return 0;
+  words.unshift(...added);
+  selected = new Set([...added.keys(), ...[...selected].map((i) => i + added.length)]);
+  saveWords();
+  renderWordList();
+  selectWord(0);
+  showWritingArea();
+  return added.length;
+}
+
+// Trên điện thoại sổ từ nằm dưới ô viết: chọn từ xong thì cuộn lên để thấy từ vừa chọn
+function showWritingArea() {
+  const title = $('current-word-title');
+  const { top, bottom } = title.getBoundingClientRect();
+  if (top < 0 || bottom > window.innerHeight) title.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 // ---------- Khu vực viết ----------
 let writer = null;
 let ink = null;
@@ -137,6 +133,7 @@ function selectWord(index, charIndex = 0) {
   $('current-word-title').textContent = word.chars;
   $('current-word-pinyin').textContent = word.pinyin;
   $('current-word-meaning').textContent = word.meaning;
+  $('btn-open-hanzii').href = `https://hanzii.net/search/word/${encodeURIComponent(word.chars)}?hl=vi`;
   ink.reset();
   markActiveWord();
   selectChar(charIndex);
@@ -276,7 +273,10 @@ function bindWordList() {
   });
   $('word-list').addEventListener('click', (event) => {
     if (event.target.closest('.btn-del')) removeWord(indexOf(event));
-    else if (event.target.closest('.word-nav')) selectWord(indexOf(event));
+    else if (event.target.closest('.word-nav')) {
+      selectWord(indexOf(event));
+      showWritingArea();
+    }
   });
   $('btn-select-all').addEventListener('click', () => {
     selected = selected.size === words.length ? new Set() : new Set(words.keys());
@@ -379,7 +379,6 @@ selectWord(0);
 bindWordList();
 bindWriting();
 bindPdf();
-$('btn-open-hanzii').addEventListener('click', openHanzii);
 $('theme-toggle').addEventListener('click', () => {
   const isDark = document.documentElement.classList.toggle('dark');
   localStorage.setItem('hanzi_theme', isDark ? 'dark' : 'light');
@@ -394,3 +393,10 @@ initAccount({
   onUserChange: (user) => setHistoryAvailable(Boolean(user)),
   isDefaultWord: (w) => DEFAULT_WORDS.some((d) => d.chars === w.chars)
 });
+
+// Tháng 12: tuyết, đồi thông và intro Giáng sinh. Ngoài mùa thì file này không được tải.
+if (new Date().getMonth() === 11) {
+  import('./christmas.js')
+    .then(({ startChristmas }) => startChristmas({ addWordPack }))
+    .catch((e) => console.warn('Không tải được giao diện Giáng sinh:', e.message));
+}

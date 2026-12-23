@@ -20,6 +20,7 @@ hanzi-writing-app/
 │   ├── search.js           # Ô tra từ, gợi ý khi gõ
 │   ├── history.js          # Bảng lịch sử tra từ
 │   ├── account.js          # Đăng ký / đăng nhập, đồng bộ tiến độ
+│   ├── christmas.js/.css   # Giao diện và intro Giáng sinh, tự bật trong tháng 12
 │   ├── speech.js           # Đọc tiếng Trung bằng giọng của thiết bị
 │   ├── pdfExport.js        # Phiếu tập viết PDF khổ A4
 │   ├── dom.js              # Hàm nhỏ cho giao diện: $, esc, icon, toast

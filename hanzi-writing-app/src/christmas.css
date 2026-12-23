@@ -1,0 +1,111 @@
+/* Giao diện Giáng sinh. Chỉ có tác dụng khi <html> có class "xmas" (đặt trong index.html, tháng 12 hằng năm).
+   Chuyển động chỉ dùng transform/opacity để GPU tự chạy, không tranh thời gian xử lý với nét bút. */
+
+/* ---------- Dây đèn trên cùng ---------- */
+.xmas body { position: relative; padding-top: 48px; }
+.xmas body::before,
+.xmas body::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+  background-repeat: repeat-x;
+  background-position: center top;
+  background-size: 160px 40px;
+  pointer-events: none;
+}
+.xmas body::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='40'%3E%3Cpath d='M0 3Q80 35 160 3' fill='none' stroke='%231f5c3f' stroke-width='2.5'/%3E%3Cg fill='%231f5c3f'%3E%3Crect x='17' y='9' width='6' height='5' rx='1'/%3E%3Crect x='57' y='17' width='6' height='5' rx='1'/%3E%3Crect x='97' y='17' width='6' height='5' rx='1'/%3E%3Crect x='137' y='9' width='6' height='5' rx='1'/%3E%3C/g%3E%3Cellipse cx='20' cy='19' rx='4.5' ry='6.5' fill='%23c8283c'/%3E%3Cellipse cx='60' cy='27' rx='4.5' ry='6.5' fill='%23e8a317'/%3E%3Cellipse cx='100' cy='27' rx='4.5' ry='6.5' fill='%232f7d57'/%3E%3Cellipse cx='140' cy='19' rx='4.5' ry='6.5' fill='%233f6fb5'/%3E%3C/svg%3E");
+}
+/* Lớp sáng nhấp nháy đè lên các bóng đèn */
+.xmas body::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='40'%3E%3Cellipse cx='20' cy='19' rx='4.5' ry='6.5' fill='%23ff7d8c'/%3E%3Cellipse cx='60' cy='27' rx='4.5' ry='6.5' fill='%23ffe08a'/%3E%3Cellipse cx='100' cy='27' rx='4.5' ry='6.5' fill='%2380d9a8'/%3E%3Cellipse cx='140' cy='19' rx='4.5' ry='6.5' fill='%239cc2ff'/%3E%3C/svg%3E");
+  animation: xmas-twinkle 2.4s ease-in-out infinite alternate;
+}
+@keyframes xmas-twinkle { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Màu nhấn ---------- */
+.xmas .btn-primary { background-color: #a61e2e; }
+.xmas .btn-primary:hover { background-color: #861624; }
+.xmas #search-area .border-2 { border-color: #7fa892; }
+.xmas #search-area .border-2:focus-within { border-color: #1f5c3f; }
+
+/* ---------- Tuyết rơi sau các khung nội dung ---------- */
+.xmas-snow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: #a9bfe0; }
+.dark .xmas-snow,
+.xmas-intro .xmas-snow { color: #fff; }
+.xmas-intro .xmas-snow { position: absolute; z-index: auto; }
+.xmas-snow i {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: currentColor;
+  opacity: var(--opacity);
+  animation: xmas-fall var(--duration) linear var(--delay) infinite;
+}
+@keyframes xmas-fall { to { transform: translate3d(var(--drift), calc(100vh + 24px), 0); } }
+
+/* ---------- Đồi thông cuối trang ---------- */
+.xmas-scene { display: block; width: 100%; height: 110px; overflow: visible; }
+.xmas-scene .hill { fill: #fff; }
+.xmas-scene .hill-back { fill: #e3ebf6; }
+.xmas-intro .xmas-scene .hill,
+.dark .xmas-scene .hill { fill: #24344f; }
+.xmas-intro .xmas-scene .hill-back,
+.dark .xmas-scene .hill-back { fill: #1a2740; }
+
+/* ---------- Intro ---------- */
+.xmas-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(#131f3a, #2d426d 75%, #3d5788);
+  color: #fff;
+  cursor: pointer;
+  animation: xmas-fade 0.35s ease-out;
+  transition: opacity 0.45s;
+}
+.xmas-intro.is-leaving { opacity: 0; pointer-events: none; }
+@keyframes xmas-fade { from { opacity: 0; } }
+
+.xmas-tree { position: relative; width: min(80vw, 50vh, 500px); overflow: visible; }
+.xmas-tree .grid-box { fill: none; stroke: #a0c1e1; stroke-width: 6; opacity: 0.55; animation: xmas-out 0.5s 2.1s forwards; }
+.xmas-tree .stroke {
+  fill: none;
+  stroke: #fff6e0;
+  stroke-width: 190;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: xmas-write 0.36s ease-in-out calc(0.4s + var(--i) * 0.42s) forwards;
+}
+/* Chữ mờ dần vào tán lá, vẫn còn thấy bóng chữ trong cây */
+.xmas-tree .character { animation: xmas-blend 0.7s 2.6s forwards; }
+.xmas-tree .trunk { opacity: 0; animation: xmas-in 0.3s 2.2s forwards; }
+.xmas-tree .tier { transform: scale(0); animation: xmas-grow 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(2.15s + var(--i) * 0.16s) forwards; }
+.xmas-tree .ball { transform: scale(0); transform-box: fill-box; transform-origin: center; animation: xmas-grow 0.3s ease-out calc(2.8s + var(--i) * 0.05s) forwards; }
+.xmas-tree .star { transform: scale(0); transform-box: fill-box; transform-origin: center; animation: xmas-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) 3.2s forwards; }
+.xmas-intro .xmas-scene { position: absolute; inset: auto 0 0; height: 150px; opacity: 0.9; }
+.xmas-greeting { position: relative; margin: 1.5rem 0 110px; text-align: center; opacity: 0; animation: xmas-in 0.6s 3.35s forwards; }
+.xmas-skip { position: absolute; bottom: max(1.5rem, env(safe-area-inset-bottom)); font-size: 0.875rem; opacity: 0.75; }
+@keyframes xmas-write { to { stroke-dashoffset: 0; } }
+@keyframes xmas-grow { to { transform: scale(1); } }
+@keyframes xmas-blend { to { opacity: 0.22; } }
+@keyframes xmas-out { to { opacity: 0; } }
+@keyframes xmas-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas body::after { animation: none; opacity: 0.5; }
+}
+@media print {
+  .xmas body::before, .xmas body::after, .xmas-snow, .xmas-scene { display: none; }
+}

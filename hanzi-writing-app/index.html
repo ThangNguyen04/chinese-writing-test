@@ -11,10 +11,15 @@
   <link rel="apple-touch-icon" href="/icon-180.png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="/src/style.css" />
+  <link rel="stylesheet" href="/src/christmas.css" />
   <script>
     // Khởi tạo Light/Dark mode từ localStorage ngay lập tức để tránh chớp giao diện
     if (localStorage.getItem('hanzi_theme') === 'dark' || (!('hanzi_theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
       document.documentElement.classList.add('dark');
+    }
+    // Tháng 12: giao diện Giáng sinh (src/christmas.css), trừ khi người dùng đã tắt
+    if (new Date().getMonth() === 11 && localStorage.getItem('xmas_off') !== '1') {
+      document.documentElement.classList.add('xmas');
     }
   </script>
 </head>
@@ -49,10 +54,10 @@
         <span class="hidden sm:inline text-2xl font-black text-[#1e293b] dark:text-white tracking-tight">mandanzi</span>
       </div>
       <div class="flex items-center gap-2">
-        <!-- Mở app Hanzii trên iPad/iPhone (nếu có), không thì mở hanzii.net ở tab mới -->
-        <button id="btn-open-hanzii" type="button" class="btn btn-soft" aria-label="Xem từ đang học trên Hanzii" title="Xem từ đang học trên Hanzii">
+        <!-- Link tới từ đang học trên Hanzii, cập nhật trong src/app.js -->
+        <a id="btn-open-hanzii" href="https://hanzii.net/?hl=vi" target="_blank" rel="noopener" class="btn btn-soft" aria-label="Xem từ đang học trên Hanzii" title="Xem từ đang học trên Hanzii">
           <span class="text-lg" aria-hidden="true">🐼</span><span class="hidden min-[480px]:inline">Mở Hanzii</span>
-        </button>
+        </a>
         <button id="theme-toggle" type="button" class="icon-btn" aria-label="Chuyển chế độ Sáng / Tối">
           <svg class="icon dark:hidden" aria-hidden="true"><use href="#i-moon"></use></svg><svg class="icon hidden dark:block" aria-hidden="true"><use href="#i-sun"></use></svg>
         </button>
@@ -110,7 +115,7 @@
 
       <div class="card">
         <div class="flex items-center gap-x-3 gap-y-1 flex-wrap">
-          <h1 id="current-word-title" class="font-hanzi text-4xl text-slate-900 dark:text-white">-</h1>
+          <h1 id="current-word-title" class="scroll-mt-10 font-hanzi text-4xl text-slate-900 dark:text-white">-</h1>
           <span id="current-word-pinyin" class="text-xl text-[#2d426d] dark:text-sky-400 font-semibold"></span>
           <button id="btn-speak" type="button" class="icon-btn" aria-label="Nghe phát âm"><svg class="icon" aria-hidden="true"><use href="#i-volume"></use></svg></button>
         </div>
@@ -172,6 +177,8 @@
         <button id="btn-select-all" type="button" class="py-2 text-sm text-[#2d426d] dark:text-sky-400 hover:underline font-semibold whitespace-nowrap">Chọn tất cả</button>
       </div>
       <ul id="word-list" class="space-y-1.5 max-h-[440px] overflow-y-auto -mx-1 px-1"></ul>
+      <!-- Chỉ hiện trong tháng 12 (src/christmas.js) -->
+      <button id="btn-xmas-words" type="button" class="hidden btn btn-soft w-full mt-3">🎁 Thêm 8 từ vựng Giáng sinh</button>
 
       <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 flex items-center gap-2">
         <label class="flex-1 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
@@ -214,6 +221,11 @@
       <span class="absolute top-[57%] left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1 pointer-events-none transition-colors group-hover:text-[#2d426d] dark:group-hover:text-sky-300">
         made by <span class="text-sm sm:text-base">🥔</span>
       </span>
+    </div>
+    <!-- Chỉ hiện trong tháng 12 (src/christmas.js) -->
+    <div id="xmas-controls" class="hidden mt-2 flex flex-wrap justify-center gap-1">
+      <button id="btn-xmas-intro" type="button" class="btn btn-ghost">🎄 Xem lại intro</button>
+      <button id="btn-xmas-toggle" type="button" class="btn btn-ghost"></button>
     </div>
     <p class="mt-2 px-4 text-center text-[11px] text-slate-500 dark:text-slate-400 select-text">
       Dữ liệu từ điển: <a class="underline" href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noopener">CVDICT</a> của Phong Phan, dựa trên CC-CEDICT, giấy phép <a class="underline" href="https://creativecommons.org/licenses/by-sa/4.0/deed.vi" target="_blank" rel="noopener">CC BY-SA 4.0</a> (đã chuẩn hóa và xếp hạng lại).
