@@ -1,16 +1,14 @@
 {
-  "name": "Học Viết Chữ Hán - Hanzi App",
-  "short_name": "HanziApp",
-  "description": "Ứng dụng luyện viết tiếng Trung tương tác hỗ trợ Apple Pencil & Xuất PDF",
+  "name": "Mandanzi - Tra từ & luyện viết chữ Hán",
+  "short_name": "Mandanzi",
+  "description": "Tra từ Việt - Trung, luyện viết chữ Hán với Apple Pencil và xuất phiếu tập viết PDF",
+  "lang": "vi",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#10b981",
+  "background_color": "#f4f5f9",
+  "theme_color": "#2d426d",
   "icons": [
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/3898/3898082.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }

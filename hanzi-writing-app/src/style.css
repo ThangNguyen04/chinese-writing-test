@@ -1,59 +1,112 @@
-/* Ô chữ Điền (田字格) trên web - Theme Hanzii Xanh Navy */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Sans+Viet:wght@400;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-/* PDF meaning Vietnamese text styling */
-.pdf-meaning {
-  font-family: 'Noto Serif', serif;
-  font-size: 1.5rem;
-  color: #2d426d;
-  line-height: 1.3;
-  margin-bottom: 2px;
-  text-align: right;
+@layer base {
+  button, label, select, summary { touch-action: manipulation; } /* bỏ độ trễ chạm hai lần để phóng to */
+  :focus-visible { @apply outline-none ring-2 ring-sky-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900; }
+  input:focus-visible { @apply ring-0 ring-offset-0; } /* ô nhập đã đổi màu viền khi focus */
+  input[type='checkbox']:focus-visible { @apply ring-2; }
+}
+
+/* html2canvas đo chân chữ bằng một thẻ img tạm ngay dưới body > div; Tailwind đặt img thành block
+   làm chữ trong PDF bị lệch xuống. */
+body > div > img { display: inline !important; }
+
+@layer components {
+  .icon {
+    @apply w-5 h-5 shrink-0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .card { @apply bg-white dark:bg-[#1e293b] p-4 sm:p-6 rounded-3xl shadow-xs border border-slate-200/80 dark:border-slate-700/80; }
+  .badge { @apply text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap bg-[#e3ecf6] text-[#2d426d] dark:bg-slate-700 dark:text-sky-200; }
+  .field { @apply w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-2xl text-base focus:outline-none focus:border-[#2d426d] dark:focus:border-sky-500; }
+  .panel { @apply absolute top-full inset-x-0 mt-2 p-2 rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 shadow-lg; }
+
+  .btn { @apply inline-flex items-center justify-center gap-2 px-4 min-h-[40px] rounded-full text-sm font-semibold whitespace-nowrap transition active:scale-95 disabled:opacity-60 disabled:pointer-events-none; }
+  .btn-lg { @apply min-h-[48px] text-base; }
+  .btn-primary { @apply bg-[#2d426d] hover:bg-[#203356] dark:bg-sky-700 dark:hover:bg-sky-600 text-white; }
+  .btn-soft { @apply bg-[#e3ecf6] hover:bg-[#d6e4f3] text-[#2d426d] dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-sky-200; }
+  .btn-soft[aria-pressed='false'] { @apply bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400; }
+  .btn-ghost { @apply px-3 min-h-[36px] text-[#2d426d] dark:text-sky-300 hover:bg-[#e3ecf6] dark:hover:bg-slate-800; }
+
+  .icon-btn { @apply inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition active:scale-95 disabled:opacity-30 disabled:pointer-events-none; }
+  .icon-btn[aria-pressed='true'] { @apply bg-[#2d426d] text-white dark:bg-sky-700; }
+  .icon-btn.is-toggle[aria-pressed='true'] { @apply bg-[#d6e4f3] text-[#2d426d] dark:bg-slate-700 dark:text-sky-300; }
+
+  .result-item { @apply flex items-baseline gap-3 px-4 py-2.5 rounded-2xl cursor-pointer hover:bg-[#edf3fa] dark:hover:bg-slate-800; }
+  .result-item[aria-selected='true'] { @apply bg-[#e3ecf6] dark:bg-slate-700; }
+
+  .char-btn { @apply relative w-12 h-12 rounded-2xl font-hanzi text-2xl border transition border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 hover:border-[#455d95] dark:hover:border-sky-500; }
+  .char-btn[aria-pressed='true'] { @apply bg-[#2d426d] border-[#2d426d] text-white dark:bg-sky-700 dark:border-sky-700; }
+
+  .word-item { @apply flex items-center gap-2 pl-3 rounded-2xl border border-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60; }
+  .word-item.is-active { @apply border-[#455d95] bg-[#edf3fa] dark:border-sky-500 dark:bg-slate-800; }
+}
+
+/* =========== Ô chữ Điền (田字格) =========== */
+.tian-zi-ge-large,
+.tian-zi-ge-canvas {
+  width: 100%;
+  aspect-ratio: 1;
+  position: relative;
+  border: 2px solid #2d426d;
+  background-color: #fff;
 }
 .tian-zi-ge-large {
-  width: 220px;
-  height: 220px;
-  border: 2px solid #2d426d;
-  position: relative;
-  background-color: #fff;
+  max-width: 320px;
   background-image:
-    linear-gradient(to right, transparent 49.5%, #a0c1e1 49.5%, #a0c1e1 50.5%, transparent 50.5%),
-    linear-gradient(to bottom, transparent 49.5%, #a0c1e1 49.5%, #a0c1e1 50.5%, transparent 50.5%);
+    linear-gradient(to right, transparent calc(50% - 0.5px), #a0c1e1 calc(50% - 0.5px), #a0c1e1 calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), #a0c1e1 calc(50% - 0.5px), #a0c1e1 calc(50% + 0.5px), transparent calc(50% + 0.5px));
 }
-
 .tian-zi-ge-canvas {
-  width: 140px;
-  height: 140px;
-  border: 2px solid #2d426d;
-  position: relative;
-  background-color: #fff;
+  overflow: hidden;
   background-image:
-    linear-gradient(to right, transparent 49%, #a0c1e1 49%, #a0c1e1 51%, transparent 51%),
-    linear-gradient(to bottom, transparent 49%, #a0c1e1 49%, #a0c1e1 51%, transparent 51%),
-    linear-gradient(45deg, transparent 49.2%, #dce8f7 49.2%, #dce8f7 50.8%, transparent 50.8%),
-    linear-gradient(-45deg, transparent 49.2%, #dce8f7 49.2%, #dce8f7 50.8%, transparent 50.8%);
+    linear-gradient(to right, transparent calc(50% - 0.5px), #a0c1e1 calc(50% - 0.5px), #a0c1e1 calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), #a0c1e1 calc(50% - 0.5px), #a0c1e1 calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(45deg, transparent 49.6%, #dce8f7 49.6%, #dce8f7 50.4%, transparent 50.4%),
+    linear-gradient(-45deg, transparent 49.6%, #dce8f7 49.6%, #dce8f7 50.4%, transparent 50.4%);
+}
+.dark .tian-zi-ge-large,
+.dark .tian-zi-ge-canvas { border-color: #38bdf8; }
+
+#hanzi-target { width: 100%; height: 100%; }
+#hanzi-target svg { display: block; }
+#hanzi-target.is-quizzing { touch-action: none; cursor: crosshair; }
+
+/* Không cho iPadOS bôi đen chữ hay hiện menu khi tì tay lúc viết */
+#hanzi-target,
+#freehand-grid {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-/* Tian-zi-ge viền sáng nổi bật trong Dark mode */
-.dark .tian-zi-ge-large {
-  border-color: #38bdf8;
-  box-shadow: 0 4px 14px -1px rgba(0, 0, 0, 0.35);
+.freehand-outline {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
 }
-
-.dark .tian-zi-ge-canvas {
-  border-color: #38bdf8;
-  box-shadow: 0 4px 14px -1px rgba(0, 0, 0, 0.35);
-}
+.freehand-outline svg { width: 80%; height: 80%; }
+.hide-outline .freehand-outline { display: none; }
 
 .freehand-canvas {
+  position: absolute;
+  z-index: 3; /* mực nằm trên nét mờ */
+  inset: 0;
+  width: 100%;
+  height: 100%;
   touch-action: none;
   cursor: crosshair;
-  display: block;
 }
-
-.freehand-canvas.eraser-mode {
-  cursor: cell;
-}
+[data-tool='eraser'] .freehand-canvas { cursor: cell; }
 
 /* =========== PDF (giống bài tập mẫu & vở tập viết chuẩn Hanzii Navy) =========== */
 .pdf-page {
@@ -61,6 +114,15 @@
   background: #fff;
   font-family: "Kaiti", "STKaiti", "KaiTi", "BiauKai", "Noto Serif SC", serif;
   color: #111;
+}
+
+.pdf-meaning {
+  font-family: 'Noto Serif', serif;
+  font-size: 1.5em;
+  color: #2d426d;
+  line-height: 1.3;
+  margin-bottom: 4px;
+  text-align: right;
 }
 
 .pdf-word-block {

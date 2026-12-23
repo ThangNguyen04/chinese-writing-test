@@ -1,25 +1,47 @@
 // File: api/translate.js
+import { getDb } from './_db.js';
+import { guard, MAX_INPUT_LENGTH, readJson } from './_guard.js';
+import { clean, norm } from './_text.js';
+
+// Kết quả AI được lưu lại để mỗi từ chỉ phải gọi Gemini một lần. Lỗi cache không được làm hỏng việc dịch.
+async function withCache(action) {
+  try {
+    return await action(getDb().collection('ai_translations'));
+  } catch (err) {
+    console.warn('Lỗi cache bản dịch AI:', err.message);
+    return null;
+  }
+}
+
+function parseResult(text) {
+  const data = JSON.parse(text);
+  const result = {
+    hanzi: clean(String(data?.hanzi || '')),
+    pinyin: clean(String(data?.pinyin || '')),
+    meaning: clean(String(data?.meaning || ''))
+  };
+  if (!/\p{Script=Han}/u.test(result.hanzi)) throw new Error('Kết quả không có chữ Hán');
+  return result;
+}
+
 export default async function handler(req, res) {
-  // Cho phép CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (!guard(req, res, { methods: ['POST'], name: 'translate', limit: 15 })) return;
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
-  // Chỉ nhận method POST
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
-  }
-
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-  const text = (body.text || '').trim();
+  const body = readJson(req, res);
+  if (!body) return;
+  const text = clean(String(body.text || ''));
 
   if (!text) {
     return res.status(400).json({ error: 'Thiếu từ khóa cần dịch' });
   }
+  if (text.length > MAX_INPUT_LENGTH) {
+    return res.status(400).json({ error: `Từ khóa tối đa ${MAX_INPUT_LENGTH} ký tự` });
+  }
+
+  const script = body.script === 'traditional' ? 'traditional' : 'simplified';
+  const cacheKey = `${script}|${norm(text)}`;
+  const cached = await withCache((c) => c.findOne({ _id: cacheKey }));
+  if (cached) return res.status(200).json(cached.result);
 
   // Lấy API Key từ biến môi trường
   const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
@@ -28,7 +50,7 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Server thiếu cấu hình API Key (GEMINI_API_KEY)' });
   }
 
-  const scriptLabel = body.script === 'traditional' ? 'chữ Hán phồn thể (Traditional Chinese)' : 'chữ Hán giản thể (Simplified Chinese)';
+  const scriptLabel = script === 'traditional' ? 'chữ Hán phồn thể (Traditional Chinese)' : 'chữ Hán giản thể (Simplified Chinese)';
   const prompt = `Bạn là từ điển Trung - Việt chuyên nghiệp.
 Đầu vào có thể là: Tiếng Việt, Pinyin (có dấu hoặc không dấu), hoặc Chữ Hán.
 Từ khóa cần tra cứu: "${text}".
@@ -46,10 +68,10 @@ Chỉ trả về đúng định dạng JSON trơn, không bọc markdown:
 
   for (const model of candidateModels) {
     try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 120 }
@@ -65,7 +87,11 @@ Chỉ trả về đúng định dạng JSON trơn, không bọc markdown:
       const data = await response.json();
       const resultText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
       if (resultText) {
-        return res.status(200).json(JSON.parse(resultText));
+        const result = parseResult(resultText);
+        await withCache((c) =>
+          c.updateOne({ _id: cacheKey }, { $set: { result, created_at: new Date() } }, { upsert: true })
+        );
+        return res.status(200).json(result);
       }
     } catch (e) {
       console.warn(`Lỗi khi gọi model ${model}:`, e.message);

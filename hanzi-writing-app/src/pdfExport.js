@@ -1,19 +1,8 @@
 // Module tạo trang bài tập PDF giống hệt mẫu "BÀI 4.1 - VIẾT CHỮ"
-// Tự động tải dữ liệu SVG từng nét từ HanziWriter CDN và vẽ nét mới màu đỏ, nét cũ màu đen
+// Vẽ từng nét từ dữ liệu SVG: nét mới màu đỏ, nét cũ màu đen
 
-const charDataCache = {};
-
-export async function fetchCharData(char) {
-  if (charDataCache[char]) return charDataCache[char];
-  try {
-    const data = await window.HanziWriter.loadCharacterData(char);
-    charDataCache[char] = data;
-    return data;
-  } catch (e) {
-    console.warn("Không tải được dữ liệu nét của chữ:", char, e);
-    return null;
-  }
-}
+import { findCharData } from './charData.js';
+import { esc } from './dom.js';
 
 /**
  * Tạo SVG hiển thị thứ tự nét từ nét 1 -> nét thứ `stepIndex`
@@ -50,92 +39,115 @@ export function createFullCharSVG(strokes, color = "#111827", size = 42) {
   `;
 }
 
-export async function exportWorksheetToPDF(wordList, rowsPerWord = 2) {
-  const sheet = document.getElementById("pdf-sheet");
-  sheet.innerHTML = "";
+const CELLS_PER_ROW = 12;
 
-  for (const item of wordList) {
-    const chars = Array.from(item.chars);
-    const pinyins = item.pinyin.trim().split(/\s+/);
+function wordBlockHtml(item, charDataList, rowsPerWord) {
+  const chars = Array.from(item.chars);
+  const pinyins = item.pinyin.trim().split(/\s+/);
 
-    // Tải dữ liệu nét của từng chữ trong từ
-    const charDataList = await Promise.all(chars.map(c => fetchCharData(c)));
-
-    // 1. Cột bên trái: Pinyin + Chữ Hán mẫu lớn
-    const leftColsHtml = chars.map((ch, idx) => {
-      const py = pinyins[idx] || "";
-      const cData = charDataList[idx];
-      const svgChar = cData ? createFullCharSVG(cData.strokes, "#111827", 46) : ch;
-      return `
-        <div class="pdf-char-col">
-          <div class="pdf-pinyin-cell">${py}</div>
-          <div class="pdf-big-char-cell">${svgChar}</div>
-        </div>
-      `;
-    }).join("");
-
-    // 2. Cột bên phải: Số nét (VD: 6画, 9画) + Dãy hình vẽ từng nét từ nét 1 -> hết
-    const strokeLinesHtml = chars.map((ch, idx) => {
-      const cData = charDataList[idx];
-      if (!cData || !cData.strokes) {
-        return `<div class="pdf-stroke-line"><span class="pdf-stroke-count">?画</span></div>`;
-      }
-      const totalStrokes = cData.strokes.length;
-      let stepsSvg = "";
-      for (let s = 0; s < totalStrokes; s++) {
-        stepsSvg += createProgressiveStrokeSVG(cData.strokes, s, 26);
-      }
-      return `
-        <div class="pdf-stroke-line">
-          <span class="pdf-stroke-count">${totalStrokes}画</span>
-          ${stepsSvg}
-        </div>
-      `;
-    }).join("");
-
-    // 3. Các dòng ô chữ Điền (12 ô mỗi dòng)
-    let practiceRowsHtml = "";
-    for (let r = 0; r < rowsPerWord; r++) {
-      let cellsHtml = "";
-      for (let col = 0; col < 12; col++) {
-        const charIdx = col % chars.length;
-        const cData = charDataList[charIdx];
-        let innerSvg = "";
-
-        // Dòng đầu tiên: chỉ lấy 3 từ in mờ để học viên đồ theo nét, không in đậm, các ô còn lại để trống
-        if (r === 0 && col < chars.length * 3) {
-          innerSvg = cData ? createFullCharSVG(cData.strokes, "#cbd5e1", 36) : "";
-        }
-
-        cellsHtml += `<div class="pdf-tian-cell">${innerSvg}</div>`;
-      }
-      practiceRowsHtml += `<div class="pdf-grid-row">${cellsHtml}</div>`;
-    }
-
-    const strokeSpan = Math.max(1, 12 - chars.length);
-    const meaningHtml = `<div class="pdf-meaning" style="text-align: right; font-size: 1.5em; color: #2d426d; margin-bottom: 4px;">${item.meaning}</div>`;
-    const blockHtml = `
-      <div class="pdf-word-block">
-        <div class="pdf-header-row">
-          ${leftColsHtml}
-          <div class="pdf-strokes-area" style="grid-column: span ${strokeSpan};">
-            ${meaningHtml}${strokeLinesHtml}
-          </div>
-        </div>
-        ${practiceRowsHtml}
+  // 1. Cột bên trái: Pinyin + Chữ Hán mẫu lớn
+  const leftColsHtml = chars.map((ch, idx) => {
+    const cData = charDataList[idx];
+    return `
+      <div class="pdf-char-col">
+        <div class="pdf-pinyin-cell">${esc(pinyins[idx] || '')}</div>
+        <div class="pdf-big-char-cell">${cData ? createFullCharSVG(cData.strokes, '#111827', 46) : esc(ch)}</div>
       </div>
     `;
+  }).join('');
 
-    sheet.insertAdjacentHTML("beforeend", blockHtml);
+  // 2. Cột bên phải: Số nét (VD: 6画, 9画) + Dãy hình vẽ từng nét từ nét 1 -> hết
+  const strokeLinesHtml = charDataList.map((cData) => {
+    if (!cData) return '<div class="pdf-stroke-line"><span class="pdf-stroke-count">?画</span></div>';
+    return `
+      <div class="pdf-stroke-line">
+        <span class="pdf-stroke-count">${cData.strokes.length}画</span>
+        ${cData.strokes.map((_, s) => createProgressiveStrokeSVG(cData.strokes, s, 26)).join('')}
+      </div>
+    `;
+  }).join('');
+
+  // 3. Các dòng ô chữ Điền. Dòng đầu in mờ 3 lần cả từ để đồ theo, các ô còn lại để trống
+  const practiceRowsHtml = Array.from({ length: rowsPerWord }, (_, row) => {
+    const cells = Array.from({ length: CELLS_PER_ROW }, (_, col) => {
+      const cData = charDataList[col % chars.length];
+      const traced = row === 0 && col < chars.length * 3 && cData;
+      return `<div class="pdf-tian-cell">${traced ? createFullCharSVG(cData.strokes, '#cbd5e1', 36) : ''}</div>`;
+    }).join('');
+    return `<div class="pdf-grid-row">${cells}</div>`;
+  }).join('');
+
+  return `
+    <div class="pdf-word-block">
+      <div class="pdf-header-row">
+        ${leftColsHtml}
+        <div class="pdf-strokes-area" style="grid-column: span ${Math.max(1, CELLS_PER_ROW - chars.length)};">
+          <div class="pdf-meaning">${esc(item.meaning)}</div>${strokeLinesHtml}
+        </div>
+      </div>
+      ${practiceRowsHtml}
+    </div>
+  `;
+}
+
+const MARGIN_X_MM = 10;
+const MARGIN_Y_MM = 8;
+const PAGE_WIDTH_MM = 190;
+const PAGE_HEIGHT_MM = 281; // A4 trừ lề trên dưới
+
+// Chia các từ thành từng trang A4. Mỗi trang là một canvas riêng: gộp tất cả vào một canvas
+// thì vượt giới hạn của Safari trên iPad (khoảng 16,7 triệu pixel) và PDF ra trang trắng.
+function splitIntoPages(sheet) {
+  const maxHeight = (sheet.offsetWidth * PAGE_HEIGHT_MM) / PAGE_WIDTH_MM - 4;
+  const pages = [];
+  let used = Infinity;
+  for (const block of [...sheet.children]) {
+    const height = block.offsetHeight + parseFloat(getComputedStyle(block).marginBottom);
+    if (used + height > maxHeight) {
+      const page = document.createElement('div');
+      page.className = 'pdf-page';
+      pages.push(page);
+      used = 0;
+    }
+    pages[pages.length - 1].append(block.cloneNode(true));
+    used += height;
   }
+  sheet.replaceChildren(...pages);
+  return pages;
+}
 
-  const opt = {
-    margin: [8, 10, 8, 10],
-    filename: "Bai-Tap-Viet-Chu-Han.pdf",
-    image: { type: "jpeg", quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-  };
-
-  await window.html2pdf().set(opt).from(sheet).save();
+// onProgress(trang đang tạo, tổng số trang)
+export async function exportWorksheetToPDF(wordList, rowsPerWord = 2, onProgress = () => {}) {
+  const [{ default: html2canvas }, { jsPDF }, blocks] = await Promise.all([
+    import('html2canvas'), // hai thư viện nặng, chỉ tải khi xuất PDF
+    import('jspdf'),
+    Promise.all(
+      wordList.map(async (item) =>
+        wordBlockHtml(item, await Promise.all(Array.from(item.chars).map(findCharData)), rowsPerWord)
+      )
+    )
+  ]);
+  const sheet = document.getElementById('pdf-sheet');
+  sheet.innerHTML = blocks.join('');
+  try {
+    const pages = splitIntoPages(sheet);
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    for (const [index, page] of pages.entries()) {
+      onProgress(index + 1, pages.length);
+      const canvas = await html2canvas(page, {
+        scale: 2,
+        backgroundColor: '#fff',
+        logging: false,
+        // html2canvas sao chép cả trang web mỗi lần chụp; chỉ giữ trang này và CSS thì nhanh hơn nhiều lần
+        ignoreElements: (el) => !el.contains(page) && !page.contains(el) && !document.head.contains(el)
+      });
+      if (index > 0) pdf.addPage();
+      const height = (canvas.height * PAGE_WIDTH_MM) / canvas.width;
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.98), 'JPEG', MARGIN_X_MM, MARGIN_Y_MM, PAGE_WIDTH_MM, height);
+      canvas.width = 0; // trả bộ nhớ ngay, Safari trên iPad giữ canvas rất lâu
+    }
+    pdf.save('Bai-Tap-Viet-Chu-Han.pdf');
+  } finally {
+    sheet.replaceChildren();
+  }
 }
