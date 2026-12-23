@@ -78,8 +78,8 @@
 
     <div class="flex items-center justify-between gap-2 mt-2 px-1 min-h-[36px]">
       <div class="flex items-center gap-3">
-        <button id="btn-history" type="button" class="hidden btn btn-ghost"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg><span>Lịch sử</span></button>
-        <span id="ai-status" role="status" class="hidden text-sm font-semibold text-[#2d426d] dark:text-sky-400">Đang tra cứu...</span>
+        <button id="btn-history" type="button" class="hidden btn btn-soft"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg><span>Lịch sử</span></button>
+        <span id="ai-status" role="status" class="hidden badge">Đang tra cứu...</span>
       </div>
       <div role="radiogroup" aria-label="Kiểu chữ" class="flex items-center bg-[#e3ecf6] dark:bg-slate-800 rounded-full p-0.5 text-sm font-semibold text-[#2d426d] dark:text-sky-300">
         <label class="cursor-pointer px-3 py-1 rounded-full has-[:checked]:bg-[#2d426d] dark:has-[:checked]:bg-sky-600 has-[:checked]:text-white has-[:focus-visible]:ring-2 ring-sky-500">
@@ -209,7 +209,7 @@
     </aside>
   </main>
 
-  <footer class="w-full pb-4 pt-2 mt-auto flex flex-col items-center justify-center relative select-none">
+  <footer class="w-fit max-w-[calc(100%-2rem)] mx-auto mt-auto mb-5 py-4 flex flex-col items-center justify-center relative select-none">
     <div class="group relative inline-flex items-center justify-center cursor-pointer">
       <!-- Hình ảnh nhân vật doodle: bình thường chìm mờ, rê vào mới nổi lên rõ 100% -->
       <img
@@ -227,8 +227,8 @@
       <button id="btn-xmas-intro" type="button" class="btn btn-ghost">🎄 Xem lại intro</button>
       <button id="btn-xmas-toggle" type="button" class="btn btn-ghost"></button>
     </div>
-    <p class="mt-2 px-4 text-center text-[11px] text-slate-500 dark:text-slate-400 select-text">
-      Dữ liệu từ điển: <a class="underline" href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noopener">CVDICT</a> của Phong Phan, dựa trên CC-CEDICT, giấy phép <a class="underline" href="https://creativecommons.org/licenses/by-sa/4.0/deed.vi" target="_blank" rel="noopener">CC BY-SA 4.0</a> (đã chuẩn hóa và xếp hạng lại).
+    <p class="mt-2 max-w-md text-center text-balance text-[11px] text-slate-600 dark:text-slate-300 select-text">
+      Dữ liệu từ điển: <a class="underline" href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noopener">CVDICT</a> của Phong Phan, dựa trên <span class="whitespace-nowrap">CC-CEDICT</span>, giấy phép <a class="underline whitespace-nowrap" href="https://creativecommons.org/licenses/by-sa/4.0/deed.vi" target="_blank" rel="noopener">CC BY-SA 4.0</a> (đã chuẩn hóa và xếp hạng lại).
     </p>
   </footer>
 

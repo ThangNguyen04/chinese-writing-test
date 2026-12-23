@@ -13,6 +13,19 @@
    làm chữ trong PDF bị lệch xuống. */
 body > div > img { display: inline !important; }
 
+/* Họa tiết kem soft serve và bingsu, nằm yên sau toàn bộ nội dung */
+html::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: url('./desserts.svg') center / 960px;
+  opacity: 0.32;
+  pointer-events: none;
+}
+html.dark::before { opacity: 0.16; }
+@media print { html::before { display: none; } }
+
 @layer components {
   .icon {
     @apply w-5 h-5 shrink-0;

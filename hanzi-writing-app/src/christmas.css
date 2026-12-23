@@ -30,6 +30,21 @@
 .xmas #search-area .border-2 { border-color: #7fa892; }
 .xmas #search-area .border-2:focus-within { border-color: #1f5c3f; }
 
+/* ---------- Con trỏ bông tuyết ---------- */
+.xmas {
+  cursor: url('./snowflake.png?no-inline') 16 16, auto;
+  cursor: image-set(url('./snowflake.png?no-inline') 1x, url('./snowflake-2x.png?no-inline') 2x) 16 16, auto;
+}
+/* !important: phủ lên mọi con trỏ riêng (ô viết, nút, ô nhập); tắt giao diện là các con trỏ đó tự trở lại */
+.xmas * { cursor: inherit !important; }
+.xmas-trail { position: fixed; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; }
+.xmas-trail i {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  background: url('./snowflake-2x.png?no-inline') center / contain no-repeat;
+}
+
 /* ---------- Tuyết rơi sau các khung nội dung ---------- */
 .xmas-snow { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: #a9bfe0; }
 .dark .xmas-snow,
@@ -62,23 +77,36 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   background: linear-gradient(#131f3a, #2d426d 75%, #3d5788);
   color: #fff;
-  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
   animation: xmas-fade 0.35s ease-out;
   transition: opacity 0.45s;
 }
 .xmas-intro.is-leaving { opacity: 0; pointer-events: none; }
 @keyframes xmas-fade { from { opacity: 0; } }
 
-.xmas-tree { position: relative; width: min(80vw, 50vh, 500px); overflow: visible; }
-.xmas-tree .grid-box { fill: none; stroke: #a0c1e1; stroke-width: 6; opacity: 0.55; animation: xmas-out 0.5s 2.1s forwards; }
-.xmas-tree .stroke {
+.xmas-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+/* Thanh đếm giờ: mỗi trang một vạch, vạch đang chạy xong thì christmas.js sang trang kế */
+.xmas-progress { position: absolute; z-index: 1; inset: max(0.75rem, env(safe-area-inset-top)) 1rem auto; display: flex; gap: 4px; }
+.xmas-progress i { flex: 1; height: 3px; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / 0.28); }
+.xmas-progress i::after { content: ''; display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
+.xmas-progress .is-done::after { transform: none; }
+.xmas-progress .is-current::after { animation: xmas-count var(--seconds) linear forwards; }
+@keyframes xmas-count { to { transform: none; } }
+
+/* Nét chữ tự viết, dùng chung cho chữ 木 và các từ. Nhịp: --start, --step (mỗi nét), --write (thời gian đi bút) */
+.xmas-stroke {
   fill: none;
   stroke: #fff6e0;
   stroke-width: 190;
@@ -86,8 +114,13 @@
   stroke-linejoin: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: xmas-write 0.36s ease-in-out calc(0.4s + var(--i) * 0.42s) forwards;
+  opacity: 0;
+  animation: xmas-write var(--write) ease-in-out calc(var(--start) + var(--i) * var(--step)) forwards;
 }
+.xmas-stage .grid-box { fill: none; stroke: #a0c1e1; stroke-width: 6; }
+
+.xmas-tree { --start: 0.4s; --step: 0.42s; --write: 0.36s; position: relative; width: min(80vw, 50vh, 500px); overflow: visible; }
+.xmas-tree .grid-box { opacity: 0.55; animation: xmas-out 0.5s 2.1s forwards; }
 /* Chữ mờ dần vào tán lá, vẫn còn thấy bóng chữ trong cây */
 .xmas-tree .character { animation: xmas-blend 0.7s 2.6s forwards; }
 .xmas-tree .trunk { opacity: 0; animation: xmas-in 0.3s 2.2s forwards; }
@@ -95,17 +128,55 @@
 .xmas-tree .ball { transform: scale(0); transform-box: fill-box; transform-origin: center; animation: xmas-grow 0.3s ease-out calc(2.8s + var(--i) * 0.05s) forwards; }
 .xmas-tree .star { transform: scale(0); transform-box: fill-box; transform-origin: center; animation: xmas-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) 3.2s forwards; }
 .xmas-intro .xmas-scene { position: absolute; inset: auto 0 0; height: 150px; opacity: 0.9; }
-.xmas-greeting { position: relative; margin: 1.5rem 0 110px; text-align: center; opacity: 0; animation: xmas-in 0.6s 3.35s forwards; }
-.xmas-skip { position: absolute; bottom: max(1.5rem, env(safe-area-inset-bottom)); font-size: 0.875rem; opacity: 0.75; }
-@keyframes xmas-write { to { stroke-dashoffset: 0; } }
+.xmas-greeting { position: relative; margin: 1.5rem 0 110px; padding: 0 1rem; text-wrap: balance; text-align: center; opacity: 0; animation: xmas-in 0.6s 3.35s forwards; }
+
+/* Bài học viết: nét đang viết màu vàng, viết xong chuyển trắng */
+.xmas-word { --start: 0.5s; --write: calc(var(--step) * 0.85); width: 100%; padding: 0 1.25rem 60px; text-align: center; animation: xmas-in 0.4s; }
+.xmas-word .cells { --gap: 0.75rem; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); }
+.xmas-word .cell { width: min((100vw - 2.5rem - (var(--n) - 1) * var(--gap)) / var(--n), 38vh, 230px); }
+.xmas-word svg { display: block; width: 100%; border: 2px solid rgb(160 193 225 / 0.6); border-radius: 1rem; background: rgb(11 19 38 / 0.35); }
+.xmas-word .grid-box { opacity: 0.28; }
+.xmas-word .ghost { fill: #fff; opacity: 0.16; }
+.xmas-word .xmas-stroke {
+  stroke: #ffc93d;
+  animation:
+    xmas-write var(--write) ease-in-out calc(var(--start) + var(--i) * var(--step)) forwards,
+    xmas-settle 0.4s calc(var(--start) + (var(--i) + 1) * var(--step)) forwards;
+}
+@keyframes xmas-settle { to { stroke: #fff6e0; } }
+/* Điện thoại dọc: từ 4 chữ xếp 2 x 2 cho ô đủ lớn */
+@media (max-width: 520px) {
+  .xmas-word[style*='--n:4'] .cell { width: min((100vw - 2.5rem - var(--gap)) / 2, 22vh); }
+  .xmas-word[style*='--n:4'] .cells { max-width: calc(44vh + 1.5rem); margin: 0 auto; }
+}
+
+.xmas-skip,
+.xmas-nav button { padding: 0.5rem 1rem; border-radius: 999px; background: rgb(11 19 38 / 0.45); font-size: 0.875rem; font-weight: 600; }
+.xmas-skip:hover,
+.xmas-nav button:hover { background: rgb(11 19 38 / 0.75); }
+.xmas-skip { position: absolute; z-index: 1; top: calc(max(0.75rem, env(safe-area-inset-top)) + 0.85rem); right: 1rem; }
+.xmas-hint,
+.xmas-nav { position: absolute; bottom: max(1.25rem, env(safe-area-inset-bottom)); left: 0; right: 0; justify-content: center; gap: 0.5rem; text-align: center; }
+.xmas-hint { font-size: 0.9rem; font-weight: 600; opacity: 0; animation: xmas-in 0.6s 4.2s forwards; }
+.xmas-nav { display: none; }
+.is-lesson .xmas-hint { display: none; }
+.is-lesson .xmas-nav { display: flex; }
+@keyframes xmas-write { from { opacity: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
 @keyframes xmas-grow { to { transform: scale(1); } }
 @keyframes xmas-blend { to { opacity: 0.22; } }
 @keyframes xmas-out { to { opacity: 0; } }
 @keyframes xmas-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
+/* Điện thoại xoay ngang: cây và lời chúc nằm cạnh nhau */
+@media (max-height: 520px) {
+  .xmas-stage { flex-direction: row; gap: 1rem; }
+  .xmas-tree { width: 62vh; flex-shrink: 0; }
+  .xmas-greeting { margin: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xmas body::after { animation: none; opacity: 0.5; }
 }
 @media print {
-  .xmas body::before, .xmas body::after, .xmas-snow, .xmas-scene { display: none; }
+  .xmas body::before, .xmas body::after, .xmas-snow, .xmas-scene, .xmas-trail { display: none; }
 }

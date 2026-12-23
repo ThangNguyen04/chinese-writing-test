@@ -20,10 +20,12 @@ hanzi-writing-app/
 │   ├── search.js           # Ô tra từ, gợi ý khi gõ
 │   ├── history.js          # Bảng lịch sử tra từ
 │   ├── account.js          # Đăng ký / đăng nhập, đồng bộ tiến độ
-│   ├── christmas.js/.css   # Giao diện và intro Giáng sinh, tự bật trong tháng 12
+│   ├── christmas.js/.css   # Giao diện Giáng sinh, tự bật trong tháng 12: intro dạy viết 8 từ, con trỏ rắc tuyết
 │   ├── speech.js           # Đọc tiếng Trung bằng giọng của thiết bị
 │   ├── pdfExport.js        # Phiếu tập viết PDF khổ A4
 │   ├── dom.js              # Hàm nhỏ cho giao diện: $, esc, icon, toast
+│   ├── desserts.svg        # Họa tiết nền kem soft serve và bingsu
+│   ├── snowflake*.png      # Con trỏ bông tuyết (bản 2x cho màn hình Retina)
 │   └── style.css           # Tailwind + thành phần dùng chung (.btn, .card...) + ô chữ Điền + PDF
 ├── api/                    # Vercel Functions: search, translate, auth, progress, history (file _*.js là code dùng chung)
 ├── scripts/
